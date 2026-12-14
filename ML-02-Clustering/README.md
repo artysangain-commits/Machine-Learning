@@ -4,9 +4,6 @@
 
 ## ขั้นตอนการทำงาน
 
-<img width="480" height="784" alt="image" src="https://github.com/user-attachments/assets/f2a966b5-a8b2-47f3-b9a7-27eb3e75bbe8" />
-
-
 | ลำดับ | สคริปต์ | หน้าที่ |
 |---|---|---|
 | 1 | `load_data.py` | ดาวน์โหลดชุดข้อมูลจาก Kaggle และรวมสัญญาณเป็นตาราง |
