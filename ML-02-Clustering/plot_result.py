@@ -44,7 +44,7 @@ def scatter_pca(ax, df, col, prefix, title):
 
 
 def plot_raw_signal():
-    raw = read("ecg_raw.csv")
+    raw = read("eeg_raw.csv")
     if raw is None:
         return
     cols = [c for c in raw.columns if c.startswith("x")]
@@ -63,7 +63,7 @@ def plot_raw_signal():
 
 
 def plot_feature_boxplot():
-    feat = read("ecg_features.csv")
+    feat = read("eeg_features.csv")
     if feat is None:
         return
     candidates = ["std", "line_length", "zero_cross", "log_delta", "log_alpha", "log_beta"]
