@@ -91,8 +91,6 @@ Accuracy สูง แต่ Macro F1 ต่ำกว่า เพราะข�
 
 ![ตัวอย่างสัญญาณ ECG](ecg_results/example_heartbeats.png)
 
-![Decision Tree บางระดับแรก](ecg_results/decision_tree_top_levels.png)
-
 ### ข้อจำกัด
 
 - ตัวอย่างเป็น heartbeat segments ที่ผ่านการตัดและเตรียมข้อมูลมาแล้ว ผลจึงไม่ครอบคลุมขั้นตอนอ่าน ECG ดิบจากอุปกรณ์จริง
