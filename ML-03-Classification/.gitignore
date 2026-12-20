@@ -1,0 +1,9 @@
+# Large ECG source files downloaded from Kaggle
+data_ecg/*.csv
+data_ecg/*.zip
+
+# Generated model and Python cache
+model/ecg_decision_tree.joblib
+__pycache__/
+*.py[cod]
+.venv/

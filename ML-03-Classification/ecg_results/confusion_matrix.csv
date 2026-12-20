@@ -1,0 +1,6 @@
+,N: Normal,S: Supraventricular ectopic,V: Ventricular ectopic,F: Fusion,Q: Unknown
+N: Normal,16820,507,438,160,193
+S: Supraventricular ectopic,114,420,12,4,6
+V: Ventricular ectopic,75,26,1284,42,21
+F: Fusion,18,1,18,124,1
+Q: Unknown,39,11,18,4,1536
