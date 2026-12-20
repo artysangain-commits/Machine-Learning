@@ -2,8 +2,6 @@
 
 โครงงานนี้ทดลองจำแนกสัญญาณ ECG ที่ตัดแบ่งเป็นช่วงการเต้นของหัวใจ โดยใช้ Decision Tree แบบหลายคลาส รายงานผลเป็น Accuracy, Precision, Recall, F1-score และ confusion matrix
 
-> งานนี้จัดทำเพื่อการศึกษาเท่านั้น ผลทำนายไม่ใช่การวินิจฉัยหรือคำแนะนำทางการแพทย์
-
 ## ชุดข้อมูล
 
 ไฟล์หลักคือ `ecg_decision_tree.py`; `run_proj.py` เป็นตัวเรียกสคริปต์หลัก ไฟล์ CSV ดิบไม่รวมใน repository เพราะมีขนาดใหญ่ ให้ดาวน์โหลดจากแหล่งข้อมูลและวางไว้ใน `data_ecg/` ตามขั้นตอนด้านล่าง
@@ -104,4 +102,4 @@ Accuracy สูง แต่ Macro F1 ต่ำกว่า เพราะข�
 
 - Shayan Fazeli, [ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)
 - Alekhya Lanka, [ECG of Cardiac Ailments Dataset](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset)
-- Kachuee, M., Fazeli, S., & Sarrafzadeh, M. (2018). [ECG Heartbeat Classification: A Deep Transferable Representation](https://arxiv.org/abs/1805.00794)
+
