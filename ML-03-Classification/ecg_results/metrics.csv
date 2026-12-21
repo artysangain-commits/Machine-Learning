@@ -1,2 +1,0 @@
-model,train_accuracy,accuracy,precision_macro,recall_macro,f1_macro,max_depth,leaves,train_rows,test_rows
-DecisionTreeClassifier,0.9501450533385111,0.921980632194409,0.6783434329888071,0.8582301065554854,0.7438646079761362,18,1205,87554,21892

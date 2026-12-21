@@ -1,102 +1,137 @@
-# การจำแนกจังหวะหัวใจจากสัญญาณ ECG ด้วย Decision Tree
+# ML-03: การจำแนกการใช้ไฟฟ้าด้วย Decision Tree
 
-โครงงานนี้ทดลองจำแนกสัญญาณ ECG ที่ตัดแบ่งเป็นช่วงการเต้นของหัวใจ โดยใช้ Decision Tree แบบหลายคลาส รายงานผลเป็น Accuracy, Precision, Recall, F1-score และ confusion matrix
+โครงงานนี้ใช้ข้อมูลมิเตอร์ไฟฟ้าของครัวเรือนหนึ่งหลัง เพื่อจำแนกการใช้ไฟฟ้าเฉลี่ยรายชั่วโมงเป็น 3 ระดับ **Low, Medium และ High** ด้วย Decision Tree มีขั้นตอนสำรวจข้อมูล เตรียมชุดข้อมูล ฝึกโมเดลพื้นฐาน ปรับพารามิเตอร์ และประเมินผลบนชุดทดสอบ
 
-## ชุดข้อมูล
+## ชุดข้อมูลและการตั้งค่าการทดลอง
 
-ไฟล์หลักคือ `ecg_decision_tree.py`; `run_proj.py` เป็นตัวเรียกสคริปต์หลัก ไฟล์ CSV ดิบไม่รวมใน repository เพราะมีขนาดใหญ่ ให้ดาวน์โหลดจากแหล่งข้อมูลและวางไว้ใน `data_ecg/` ตามขั้นตอนด้านล่าง
+| รายการ | ค่าที่ใช้ |
+| --- | --- |
+| ชุดข้อมูล | [Individual household electric power consumption (Kaggle)](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set) |
+| ข้อมูลต้นฉบับ | 2,075,259 แถว วัดทุก 1 นาที ระหว่าง ธ.ค. 2006–พ.ย. 2010 |
+| ค่าที่ขาด | แทนด้วย `?`; ตัดแถวที่มีค่ามิเตอร์ขาดก่อนเฉลี่ยรายชั่วโมง |
+| การเตรียม | รวมค่าเป็นค่าเฉลี่ยรายชั่วโมง ได้ 34,168 แถว |
+| คุณลักษณะ | 9 ตัว: reactive power, Voltage, sub-metering 1–3 และ Hour, DayOfWeek, Month, IsWeekend |
+| ไม่ใช้เป็นคุณลักษณะ | `Global_active_power` ใช้สร้างคลาสคำตอบ; `Global_intensity` ใกล้เคียงกับ active power มาก |
+| คลาสเป้าหมาย | แบ่ง `Global_active_power` เป็น tertile: Low 0.124–0.406 kW, Medium 0.406–1.385 kW, High 1.385–6.561 kW |
+| Train / Test | 80/20 แบบ stratified, `random_state=42` (27,334 / 6,834 แถว) |
+| โมเดล | Decision Tree พื้นฐาน และ Decision Tree ที่ปรับค่าด้วย GridSearchCV |
+| การค้นหาค่า | 36 ชุดพารามิเตอร์, Stratified 3-fold CV, เลือกด้วย accuracy |
+| ตัวชี้วัด | Accuracy, Precision, Recall, Macro F1 และ Confusion Matrix |
 
-เลือกใช้ [ECG Heartbeat Categorization Dataset บน Kaggle](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) เพราะมีสัญญาณ ECG ที่ตัดและปรับให้อยู่ในความยาวคงที่ 187 จุดต่อหนึ่ง heartbeat พร้อมป้ายกำกับ 5 คลาส แถวละ 188 ค่า: สัญญาณ 187 ค่าและคลาส 1 ค่า ใช้ไฟล์ `mitbih_train.csv` และ `mitbih_test.csv` ตามชุดแบ่งที่ให้มา
-
-| รหัส | คลาส | จำนวนใน train | จำนวนใน test |
-|---:|---|---:|---:|
-| 0 | N: Normal | 72,471 | 18,118 |
-| 1 | S: Supraventricular ectopic | 2,223 | 556 |
-| 2 | V: Ventricular ectopic | 5,788 | 1,448 |
-| 3 | F: Fusion | 641 | 162 |
-| 4 | Q: Unknown | 6,431 | 1,608 |
-
-### ข้อมูลนำเข้าและการเตรียมข้อมูล
-
-- **ข้อมูลนำเข้า:** ค่าตัวอย่างสัญญาณ `sample_001` ถึง `sample_187`; คอลัมน์สุดท้ายคือป้ายกำกับคลาส 0–4
-- **การทำความสะอาด:** แปลงคอลัมน์เป็นตัวเลขและตัดแถวที่ไม่มีป้ายกำกับ
-- **ค่าว่างในสัญญาณ:** ใช้ median imputation ใน Pipeline โดยเรียนรู้ค่าทดแทนจาก train เท่านั้น
-- **การแบ่งข้อมูล:** ใช้ไฟล์ train/test ที่ผู้จัดชุดข้อมูลแบ่งไว้แล้ว ไม่สุ่มรวมก่อนแยกชุด
-- **การปรับมาตราส่วน:** ไม่ทำเพิ่ม เพราะข้อมูล ECG ในชุดนี้ถูกเตรียมไว้แล้ว และการแบ่งด้วย threshold ของ Decision Tree ไม่ไวต่อการเปลี่ยนหน่วยแบบสเกลเชิงเส้น
-
-## หลักการจำแนก
-
-Decision Tree แบ่งตัวอย่างตามค่าในจุดสัญญาณ เช่น `sample_004 <= threshold` ข้อมูลที่มีรูปแบบใกล้กันจึงมักตกไปยังใบเดียวกันและได้รับคลาสเดียวกัน ต้นไม้เลือกการแบ่งเพื่อลดความไม่บริสุทธิ์ของคลาส โดยใช้ `criterion="entropy"` ในการทดลองนี้ ปัจจัยที่มีผล ได้แก่ จุดสัญญาณที่เลือก ความลึกของต้นไม้ จำนวนตัวอย่างขั้นต่ำต่อใบ และความไม่สมดุลของจำนวนแต่ละคลาส
+คลาสที่สร้างด้วย tertile เป็นระดับเปรียบเทียบในชุดข้อมูลนี้ ไม่ใช่เกณฑ์ค่าไฟมาตรฐาน
 
 ## ผังงาน
 
 ```mermaid
 flowchart TD
-    A[อ่าน mitbih_train.csv และ mitbih_test.csv] --> B[ตรวจจำนวนคอลัมน์และแปลงค่าเป็นตัวเลข]
-    B --> C[แยก 187 จุดสัญญาณออกจากป้ายกำกับ]
-    C --> D[ตัดแถวที่ไม่มีป้ายกำกับ]
-    D --> E[เติมค่าสัญญาณที่หายด้วย median จาก train]
-    E --> F[ฝึก Decision Tree: entropy, depth 18, leaf 10]
-    F --> G[ทำนายชุด test ที่กันไว้]
-    G --> H[คำนวณ Accuracy, Macro Precision, Recall, F1]
-    H --> I[บันทึก confusion matrix, classification report และภาพ]
+ A[อ่านข้อมูลรายนาที] --> B[จัดการค่าว่างและสำรวจข้อมูล]
+ B --> C[เฉลี่ยเป็นรายชั่วโมง]
+ C --> D[สร้างคุณลักษณะเวลาและคลาสเป้าหมาย]
+ D --> E[แบ่ง train/test 80/20]
+ E --> F[ฝึก Decision Tree พื้นฐาน]
+ E --> G[GridSearchCV ปรับพารามิเตอร์]
+ F --> H[ประเมินด้วยข้อมูล test]
+ G --> H
+ H --> I[บันทึกตารางและกราฟผลลัพธ์]
 ```
 
-## วิธีรัน
+## โครงสร้างโปรเจกต์
 
-ต้องใช้ Python 3.10 ขึ้นไป
+```text
+ML-03-Classification/
+├── run_project.py                 # เรียก workflow ทุกขั้น
+├── load_data.py                   # โหลดไฟล์และสรุปข้อมูล
+├── plot_data.py                   # สร้างภาพ EDA
+├── preprocess.py                  # ทำความสะอาด สร้างคลาส และแบ่งชุดข้อมูล
+├── train_model.py                 # ฝึก baseline และค้นหาพารามิเตอร์
+├── evaluate_model.py              # ประเมินผลและบันทึกรายงาน
+├── decision_tree_electricity.py   # เวอร์ชันสคริปต์เดี่ยว
+├── requirements.txt               # ไลบรารีที่ต้องติดตั้ง
+├── data/                          # วาง household_power_consumption.txt
+├── result_csv/                    # ตาราง ข้อมูลทดสอบ และรายงาน
+├── result_plot/                   # ภาพ EDA และผลโมเดล
+└── model/                         # โมเดล .joblib ที่บันทึกหลังฝึก
+```
 
-1. ดาวน์โหลดชุดข้อมูลจาก [Kaggle](https://www.kaggle.com/datasets/shayanfazeli/heartbeat) แล้วแตก ZIP
-2. คัดลอก `mitbih_train.csv` และ `mitbih_test.csv` ไปไว้ใน `data_ecg/`
-3. ติดตั้งไลบรารีและรันจากโฟลเดอร์โครงงาน:
+## ผลการจำแนก
+
+ผลต่อไปนี้ได้จากชุดทดสอบ 6,834 แถว ซึ่งโมเดลไม่ได้ใช้ฝึก:
+
+| โมเดล | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | Depth | Leaves |
+|---|---:|---:|---:|---:|---:|---:|
+| Decision Tree พื้นฐาน | 0.762 | 0.762 | 0.762 | 0.762 | 31 | 4,640 |
+| Decision Tree ปรับแต่ง | **0.794** | **0.794** | **0.794** | **0.792** | **12** | **455** |
+
+ตารางรายคลาสของโมเดลปรับแต่ง:
+
+| คลาส | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Low | 0.782 | 0.883 | 0.829 |
+| Medium | 0.721 | 0.660 | 0.689 |
+| High | 0.879 | 0.840 | 0.859 |
+
+โมเดลปรับแต่งเพิ่ม Accuracy จาก 76.16% เป็น 79.41% และลดจำนวนใบจาก 4,640 เป็น 455 ใบ คลาส Medium ยังสับสนกับคลาสใกล้เคียงได้มากกว่า Low และ High
+
+### เปรียบเทียบคะแนนโมเดล
+
+![เปรียบเทียบ Accuracy และ Macro F1 ของโมเดลพื้นฐานกับโมเดลปรับแต่ง](result_plot/07_model_metrics_comparison.png)
+
+### Confusion matrix แบบสัดส่วน
+
+![สัดส่วนการทำนายถูกและการสับสนระหว่างคลาสของโมเดลปรับแต่ง](result_plot/07_confusion_normalized.png)
+
+### คุณลักษณะที่โมเดลใช้แบ่งคลาส
+
+![Feature importance ของ Decision Tree ที่ปรับแต่ง](result_plot/05_feature_importance.png)
+
+### ค่าเฉลี่ยกำลังไฟตามช่วงเวลา
+
+![ค่าเฉลี่ยกำลังไฟฟ้าตามชั่วโมง แยกตามคลาส](result_plot/07_class_profile_by_hour.png)
+
+ภาพเพิ่ม: [กราฟ EDA](result_plot/02_eda.png) · [ต้นไม้สามระดับแรก](result_plot/05_tree_top_levels.png) · [Confusion matrix baseline](result_plot/06_confusion_baseline.png) · [Confusion matrix tuned](result_plot/06_confusion_tuned.png)
+
+## การปรับพารามิเตอร์
+
+| พารามิเตอร์ | ค่าที่ทดลอง | สิ่งที่สังเกตได้จาก CV |
+|---|---|---|
+| `criterion` | `gini`, `entropy` | ค่าที่ดีที่สุดอยู่กลุ่ม entropy และ gini ให้คะแนนใกล้เคียงกัน |
+| `max_depth` | 8, 12, 15 | depth 12 ให้ CV accuracy สูงสุดในชุดค่าที่ทดลอง |
+| `min_samples_leaf` | 5, 20 | ค่า 20 ให้ผล CV ดีกว่าในชุดค่าที่ชนะ |
+| `min_samples_split` | 2, 10 | คะแนนของค่าที่ชนะเท่ากัน |
+
+**ค่าที่เลือก:** `criterion=entropy`, `max_depth=12`, `min_samples_leaf=20`, `min_samples_split=2` (CV accuracy = 0.7869)
+
+การจำกัดความลึกและกำหนดจำนวนตัวอย่างขั้นต่ำใน leaf ทำให้โมเดลกระชับลงเมื่อเทียบกับ baseline และคะแนนบน test สูงขึ้น การค้นหาพารามิเตอร์เป็นการทดลองกับช่วงค่าที่กำหนดในโค้ด ไม่ได้ยืนยันว่าเป็นค่าที่ดีที่สุดในทุกสถานการณ์
+
+## ติดตั้งและใช้งานบน Windows
+
+เปิด PowerShell ที่โฟลเดอร์โปรเจกต์ ใช้ Python 3.10 ขึ้นไป:
 
 ```powershell
-python -m pip install -r requirements.txt
-python ecg_decision_tree.py
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-หรือใช้ตัวเรียกหลัก `python run_proj.py` สามารถระบุตำแหน่งข้อมูลและโฟลเดอร์ผลลัพธ์ได้ด้วย `--data-dir` และ `--output-dir`
+ดาวน์โหลดข้อมูลจาก Kaggle แตกไฟล์ และวางไว้ที่:
 
-## โมเดลและการประเมินผล
+```text
+data/household_power_consumption.txt
+```
 
-ใช้ `DecisionTreeClassifier` โดยกำหนด `criterion="entropy"`, `max_depth=18`, `min_samples_leaf=10`, `class_weight="balanced"` และ `random_state=42` ใช้ median imputer ใน Pipeline เพื่อไม่ให้ข้อมูลจาก test มีผลต่อการเตรียม train
+จากนั้นรันทุกขั้นตอน:
 
-### ผลการทดลอง
+```powershell
+.\.venv\Scripts\python.exe run_project.py
+```
 
-| ตัวชี้วัด | ผล |
-|---|---:|
-| Accuracy บน train | 0.9501 |
-| Accuracy | 0.9220 |
-| Precision (macro) | 0.6783 |
-| Recall (macro) | 0.8582 |
-| F1-score (macro) | 0.7439 |
-| ความลึกที่ได้ของต้นไม้ | 18 |
-| จำนวนใบ | 1,205 |
+หรือเรียกไฟล์แยกตามลำดับ `load_data.py`, `plot_data.py`, `preprocess.py`, `train_model.py`, `evaluate_model.py` ผลจะถูกบันทึกไว้ใน `result_csv/`, `result_plot/` และ `model/`
 
-| คลาส | Precision | Recall | F1-score | จำนวน test |
-|---|---:|---:|---:|---:|
-| N: Normal | 0.986 | 0.928 | 0.956 | 18,118 |
-| S: Supraventricular ectopic | 0.435 | 0.755 | 0.552 | 556 |
-| V: Ventricular ectopic | 0.725 | 0.887 | 0.798 | 1,448 |
-| F: Fusion | 0.371 | 0.765 | 0.500 | 162 |
-| Q: Unknown | 0.874 | 0.955 | 0.913 | 1,608 |
+## สรุปและข้อจำกัด
 
-Accuracy สูง แต่ Macro F1 ต่ำกว่า เพราะข้อมูลแต่ละคลาสไม่สมดุลมาก คลาส N มีตัวอย่างมากกว่าคลาส F หลายสิบเท่า การตั้ง `class_weight="balanced"` ช่วยให้ Recall ของคลาสเล็กสูงขึ้น แต่แลกกับ Precision ที่ต่ำ โดยเฉพาะ S และ F ทำให้เกิดการทำนายคลาสเหล่านี้เกินจริงได้
+Decision Tree ปรับแต่งจำแนกระดับการใช้ไฟรายชั่วโมงได้ Accuracy 79.41% บน test set และทำงานได้ดีกว่า baseline ในการทดลองนี้ `Sub_metering_3` และชั่วโมงของวันเป็นตัวแปรสำคัญตาม feature importance ขณะที่คลาส Medium เป็นคลาสที่แยกยากที่สุด
 
-![Confusion matrix](ecg_results/confusion_matrix.png)
+การแบ่ง train/test แบบสุ่มใช้วัดการจำแนกชั่วโมงที่มีคุณลักษณะของชั่วโมงนั้นแล้ว ไม่ใช่การพยากรณ์ชั่วโมงอนาคตโดยตรง การประเมินเพื่อใช้งานอนาคตควรแบ่งข้อมูลตามเวลาเพิ่มเติม และ feature importance ไม่ได้บอกความสัมพันธ์เชิงเหตุและผล
 
-![ตัวอย่างสัญญาณ ECG](ecg_results/example_heartbeats.png)
+## ที่มาข้อมูล
 
-### ข้อจำกัด
-
-- ตัวอย่างเป็น heartbeat segments ที่ผ่านการตัดและเตรียมข้อมูลมาแล้ว ผลจึงไม่ครอบคลุมขั้นตอนอ่าน ECG ดิบจากอุปกรณ์จริง
-- การประเมินใช้การแบ่งระดับแถวตามไฟล์ที่ให้มา ไม่ได้กันข้อมูลตามผู้ป่วย จึงอาจประเมินผลสูงกว่าการนำไปใช้กับผู้ป่วยรายใหม่
-- Decision Tree ต้นเดียวมีข้อจำกัดในการแทนรูปแบบสัญญาณที่ซับซ้อน และผลไวต่อพารามิเตอร์
-
-ไฟล์ผลลัพธ์เพิ่มเติมอยู่ใน `ecg_results/`: `metrics.csv`, `classification_report.csv`, `confusion_matrix.csv`, confusion matrix, ตัวอย่าง ECG, ภาพต้นไม้ และ feature importance โมเดล `model/ecg_decision_tree.joblib` ถูกสร้างในเครื่องเมื่อรันและไม่รวมใน repository
-
-## แหล่งข้อมูลและอ้างอิง
-
-- Shayan Fazeli, [ECG Heartbeat Categorization Dataset](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)
-- Alekhya Lanka, [ECG of Cardiac Ailments Dataset](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset)
-
+Hebrail, G. & Berard, A. (2006). *Individual Household Electric Power Consumption*. UCI Machine Learning Repository. [Dataset page](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set).
