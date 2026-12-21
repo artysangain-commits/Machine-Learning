@@ -2,24 +2,6 @@
 
 โครงงานนี้ใช้ข้อมูลมิเตอร์ไฟฟ้าของครัวเรือนหนึ่งหลัง เพื่อจำแนกการใช้ไฟฟ้าเฉลี่ยรายชั่วโมงเป็น 3 ระดับ **Low, Medium และ High** ด้วย Decision Tree มีขั้นตอนสำรวจข้อมูล เตรียมชุดข้อมูล ฝึกโมเดลพื้นฐาน ปรับพารามิเตอร์ และประเมินผลบนชุดทดสอบ
 
-## ชุดข้อมูลและการตั้งค่าการทดลอง
-
-| รายการ | ค่าที่ใช้ |
-| --- | --- |
-| ชุดข้อมูล | [Individual household electric power consumption (Kaggle)](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set) |
-| ข้อมูลต้นฉบับ | 2,075,259 แถว วัดทุก 1 นาที ระหว่าง ธ.ค. 2006–พ.ย. 2010 |
-| ค่าที่ขาด | แทนด้วย `?`; ตัดแถวที่มีค่ามิเตอร์ขาดก่อนเฉลี่ยรายชั่วโมง |
-| การเตรียม | รวมค่าเป็นค่าเฉลี่ยรายชั่วโมง ได้ 34,168 แถว |
-| คุณลักษณะ | 9 ตัว: reactive power, Voltage, sub-metering 1–3 และ Hour, DayOfWeek, Month, IsWeekend |
-| ไม่ใช้เป็นคุณลักษณะ | `Global_active_power` ใช้สร้างคลาสคำตอบ; `Global_intensity` ใกล้เคียงกับ active power มาก |
-| คลาสเป้าหมาย | แบ่ง `Global_active_power` เป็น tertile: Low 0.124–0.406 kW, Medium 0.406–1.385 kW, High 1.385–6.561 kW |
-| Train / Test | 80/20 แบบ stratified, `random_state=42` (27,334 / 6,834 แถว) |
-| โมเดล | Decision Tree พื้นฐาน และ Decision Tree ที่ปรับค่าด้วย GridSearchCV |
-| การค้นหาค่า | 36 ชุดพารามิเตอร์, Stratified 3-fold CV, เลือกด้วย accuracy |
-| ตัวชี้วัด | Accuracy, Precision, Recall, Macro F1 และ Confusion Matrix |
-
-คลาสที่สร้างด้วย tertile เป็นระดับเปรียบเทียบในชุดข้อมูลนี้ ไม่ใช่เกณฑ์ค่าไฟมาตรฐาน
-
 ## ผังงาน
 
 ```mermaid
