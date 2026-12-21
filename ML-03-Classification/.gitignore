@@ -1,7 +1,7 @@
 .venv/
 __pycache__/
-data/
-model/
+data/*
+!data/README.md
 result_csv/*
 !result_csv/RESULT_SUMMARY.md
 outputs/
