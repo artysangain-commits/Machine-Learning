@@ -39,7 +39,7 @@ ML-03-Classification/
 ├── data/                          # วาง household_power_consumption.txt
 ├── result_csv/                    # ตาราง ข้อมูลทดสอบ และรายงาน
 ├── result_plot/                   # ภาพ EDA และผลโมเดล
-└── model/                         # โมเดล .joblib ที่บันทึกหลังฝึก
+└── model/                         # โมเดล .dt_base.pkl และ dt_best.pkl ที่บันทึกหลังฝึก
 ```
 
 ## ผลการจำแนก
