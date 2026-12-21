@@ -1,6 +1,13 @@
 # ML-03-Classification
 
 โครงงานนี้ใช้ข้อมูลมิเตอร์ไฟฟ้าของครัวเรือนหนึ่งหลัง เพื่อจำแนกการใช้ไฟฟ้าเฉลี่ยรายชั่วโมงเป็น 3 ระดับ **Low, Medium และ High** ด้วย Decision Tree มีขั้นตอนสำรวจข้อมูล เตรียมชุดข้อมูล ฝึกโมเดลพื้นฐาน ปรับพารามิเตอร์ และประเมินผลบนชุดทดสอบ
+## การทดลอง
+
+- **ข้อมูล:** Household Electric Power Consumption จาก [Kaggle](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set) จำนวน 2,075,259 แถวนาที หลังเตรียมเหลือ 34,168 แถวรายชั่วโมง
+- **ตัวแปร:** มิเตอร์ย่อย แรงดัน กำลังรีแอคทีฟ และตัวแปรเวลา รวม 9 ตัว
+- **คลาส:** Low, Medium, High แบ่งจาก `Global_active_power` เป็น 3 กลุ่ม
+- **การแบ่งข้อมูล:** Train/Test 80/20 แบบ stratified
+- **โมเดลและการวัดผล:** เปรียบเทียบ Decision Tree พื้นฐานกับโมเดลปรับแต่ง และวัด Accuracy, Precision, Recall, Macro F1 กับ Confusion Matrix
 
 ## ผังงาน
 
