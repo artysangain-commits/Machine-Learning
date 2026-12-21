@@ -13,7 +13,7 @@ def main():
     X, y = test[FEATURES], test.Power_Level
     PLOT.mkdir(exist_ok=True)
     for tag in ["baseline","tuned"]:
-        model = joblib.load(MODEL / f"dt_{tag}.joblib")
+        model = joblib.load(MODEL / ("dt_base.pkl" if tag == "baseline" else "dt_best.pkl"))
         pred = model.predict(X)
         pd.DataFrame(classification_report(y,pred,output_dict=True,zero_division=0)).T.to_csv(CSV_DIR / f"06_report_{tag}.csv")
         pd.DataFrame({"actual":y.astype(str),"predicted":pred},index=test.index).to_csv(CSV_DIR / f"06_predictions_{tag}.csv")
@@ -22,3 +22,4 @@ def main():
     print("Saved per-class reports, predictions and confusion matrices.")
 
 if __name__ == "__main__": main()
+

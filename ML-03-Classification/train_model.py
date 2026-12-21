@@ -28,13 +28,13 @@ def main():
     Xtr, Xte, ytr, yte = get_xy()
     base = DecisionTreeClassifier(random_state=42).fit(Xtr,ytr)
     base_result = {"model":"baseline", "depth":base.get_depth(), "leaves":base.get_n_leaves(), **score(base,Xte,yte)}
-    joblib.dump(base, MODEL / "dt_baseline.joblib")
+    joblib.dump(base, MODEL / "dt_base.pkl")
     search = GridSearchCV(DecisionTreeClassifier(random_state=42),
         {"criterion":["gini","entropy"],"max_depth":[8,12,15],"min_samples_leaf":[5,20],"min_samples_split":[2,10]},
         cv=StratifiedKFold(3,shuffle=True,random_state=42), scoring="accuracy", n_jobs=-1, refit=True)
     search.fit(Xtr,ytr); best = search.best_estimator_
     tuned_result = {"model":"tuned", "depth":best.get_depth(), "leaves":best.get_n_leaves(), "cv_accuracy":search.best_score_, **score(best,Xte,yte)}
-    joblib.dump(best, MODEL / "dt_tuned.joblib")
+    joblib.dump(best, MODEL / "dt_best.pkl")
     pd.DataFrame([base_result,tuned_result]).to_csv(CSV_DIR / "05_model_comparison.csv",index=False)
     pd.DataFrame(search.cv_results_).sort_values("rank_test_score").to_csv(CSV_DIR / "05_grid_search.csv",index=False)
     (CSV_DIR / "05_best_parameters.json").write_text(json.dumps(search.best_params_,indent=2),encoding="utf8")
@@ -45,3 +45,4 @@ def main():
     print(pd.DataFrame([base_result,tuned_result]).to_string(index=False))
 
 if __name__ == "__main__": main()
+
