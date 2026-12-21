@@ -80,14 +80,6 @@ ML-03-Classification/
 
 ![สัดส่วนการทำนายถูกและการสับสนระหว่างคลาสของโมเดลปรับแต่ง](result_plot/07_confusion_normalized.png)
 
-### คุณลักษณะที่โมเดลใช้แบ่งคลาส
-
-![Feature importance ของ Decision Tree ที่ปรับแต่ง](result_plot/05_feature_importance.png)
-
-### ค่าเฉลี่ยกำลังไฟตามช่วงเวลา
-
-![ค่าเฉลี่ยกำลังไฟฟ้าตามชั่วโมง แยกตามคลาส](result_plot/07_class_profile_by_hour.png)
-
 ภาพเพิ่ม: [กราฟ EDA](result_plot/02_eda.png) · [ต้นไม้สามระดับแรก](result_plot/05_tree_top_levels.png) · [Confusion matrix baseline](result_plot/06_confusion_baseline.png) · [Confusion matrix tuned](result_plot/06_confusion_tuned.png)
 
 ## การปรับพารามิเตอร์
