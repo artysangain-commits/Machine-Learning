@@ -80,8 +80,6 @@ ML-03-Classification/
 
 ![สัดส่วนการทำนายถูกและการสับสนระหว่างคลาสของโมเดลปรับแต่ง](result_plot/07_confusion_normalized.png)
 
-ภาพเพิ่ม: [กราฟ EDA](result_plot/02_eda.png) · [ต้นไม้สามระดับแรก](result_plot/05_tree_top_levels.png) · [Confusion matrix baseline](result_plot/06_confusion_baseline.png) · [Confusion matrix tuned](result_plot/06_confusion_tuned.png)
-
 ## การปรับพารามิเตอร์
 
 | พารามิเตอร์ | ค่าที่ทดลอง | สิ่งที่สังเกตได้จาก CV |
