@@ -76,6 +76,12 @@ py -3 -m venv .venv
 
 มีชั่วโมงข้อมูลหลังเตรียม 33,969 ชั่วโมง แบ่ง train 20,381, validation 6,794 และ test 6,794 ผลลัพธ์อยู่ใน [`_evaluation/experiment_summary.csv`](_evaluation/experiment_summary.csv) และพารามิเตอร์ที่ลองทั้งหมดอยู่ใน [`_evaluation/k_comparison.csv`](_evaluation/k_comparison.csv) ผลจากโจทย์ชั่วโมงถัดไปจึงไม่ใช่ผลเดิมจากการจำแนกชั่วโมงเดียวกันในตัวอย่าง
 
+### กราฟผลการทดลอง
+
+![Confusion matrix ของการจำแนกระดับการใช้ไฟชั่วโมงถัดไป](_plot_result/confusion_matrices.png)
+
+![เปรียบเทียบ macro F1 บน validation ระหว่างค่า K วิธีโหวต และระยะทาง](_plot_result/k_comparison.png)
+
 ไฟล์ผลสำคัญ: [`_result/test_predictions.csv`](_result/test_predictions.csv), [`_evaluation/three_quantiles_report.csv`](_evaluation/three_quantiles_report.csv), [`_plot_result/confusion_matrices.png`](_plot_result/confusion_matrices.png), [`_plot_result/k_comparison.png`](_plot_result/k_comparison.png)
 
 ## สรุปและข้อจำกัด
