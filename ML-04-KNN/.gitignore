@@ -1,0 +1,4 @@
+_data/household_power_consumption.txt
+.venv/
+__pycache__/
+*.py[cod]
