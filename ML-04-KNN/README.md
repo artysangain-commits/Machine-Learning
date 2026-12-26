@@ -1,94 +1,88 @@
-# การจำแนกพฤติกรรมการใช้ไฟฟ้าด้วย KNN
+# จำแนกระดับการใช้ไฟฟ้าชั่วโมงถัดไปด้วย KNN
 
-โครงงานนี้สาธิตการจำแนกระดับการใช้ไฟฟ้ารายชั่วโมงของบ้านหนึ่งหลังด้วยอัลกอริทึม K-Nearest Neighbors (KNN) โดยแปลงค่ากำลังไฟฟ้าจริงเป็นป้ายกำกับระดับการใช้ แล้วให้โมเดลเรียนรู้จากตัวแปรการใช้ไฟฟ้าอื่นและเวลา
+โปรเจกต์นี้ใช้ข้อมูลการใช้ไฟฟ้ารายครัวเรือนจาก UCI/Kaggle เพื่อจำแนกชั่วโมงถัดไปเป็นระดับ Low, Medium หรือ High และประเมินว่า KNN ใช้ข้อมูลก่อนหน้าเพื่อบอกระดับการใช้ไฟฟ้าได้ดีเพียงใด
 
-## หลักการและขอบเขต
+งานนี้ปรับโจทย์จากตัวอย่างโดยเปลี่ยนเป็นการจำแนก **ชั่วโมงถัดไป** ด้วยคุณลักษณะย้อนหลังเท่านั้น แบ่งข้อมูลตามเวลาเป็น train/validation/test 60/20/20 และค้นหาทั้งค่า K วิธีโหวต และระยะทาง ผลที่อยู่ในโฟลเดอร์เป็นผลจากการรันโค้ดเวอร์ชันนี้
 
-KNN เก็บตัวอย่างจากชุดฝึกไว้ เมื่อได้รับข้อมูลชั่วโมงใหม่จะคำนวณระยะห่างจากตัวอย่างเหล่านั้น เลือกเพื่อนบ้านที่ใกล้ที่สุดจำนวน K รายการ และใช้เสียงข้างมากเป็นคำตอบ โครงงานปรับสเกลตัวแปรก่อนคำนวณระยะทาง เพื่อไม่ให้หน่วยที่มีค่าตัวเลขใหญ่มีอิทธิพลเกินควร
-
-## ข้อมูลนำเข้าและการเตรียมข้อมูล
-
-- แหล่งข้อมูล: [Household Electric Power Consumption บน Kaggle](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set) ชุดข้อมูลวัดการใช้ไฟฟ้ารายหนึ่งนาทีในบ้านหนึ่งหลังที่ประเทศฝรั่งเศส ระหว่างปี 2006–2010
-- ดาวน์โหลดและแตกไฟล์ แล้ววาง `household_power_consumption.txt` ไว้ที่ `_data/household_power_consumption.txt` ดูรายละเอียดใน [_data/README.md](_data/README.md)
-- อ่านไฟล์แบบคั่นด้วยอัฒภาค (`;`) วันที่รูปแบบ `DD/MM/YYYY` และตีความ `?` หรือค่าว่างเป็นข้อมูลหาย
-- รวมข้อมูลเป็นค่าเฉลี่ยรายชั่วโมง และเก็บชั่วโมงที่มีค่า `Global_active_power` ใช้ได้อย่างน้อย 45 นาที
-- ตัวแปรนำเข้า 9 รายการ: `Global_reactive_power`, `Voltage`, `Sub_metering_1` ถึง `Sub_metering_3` และตัวแปรเวลาแบบ sine/cosine สำหรับชั่วโมงกับวันในสัปดาห์
-- ใช้ `Global_active_power` สร้างป้ายกำกับเท่านั้น ไม่ป้อนเป็นตัวแปรให้โมเดล และไม่นำ `Global_intensity` เข้าโมเดลเพราะใกล้เคียงกับกำลังไฟฟ้าจริงมาก
-- แบ่งข้อมูลตามเวลาเป็น train/validation/test 60/20/20 โดยไม่สลับลำดับ เติมค่าว่างด้วยมัธยฐานจากชุดฝึก และปรับมาตรฐานด้วย `StandardScaler` ที่ fit จากชุดฝึกเท่านั้น
-
-## กระบวนการทดลอง
-
-```mermaid
-flowchart TD
-    A[ดาวน์โหลดข้อมูลรายนาที] --> B[อ่านไฟล์และแปลงค่าว่าง]
-    B --> C[รวมเป็นค่าเฉลี่ยรายชั่วโมง]
-    C --> D[เลือกชั่วโมงที่ข้อมูลกำลังไฟฟ้าครบพอ]
-    D --> E[สร้างตัวแปรและป้ายกำกับระดับการใช้]
-    E --> F[แบ่ง train / validation / test ตามเวลา]
-    F --> G[เติมค่าว่างและปรับสเกลจาก train]
-    G --> H[ลอง K = 3, 5, 7, 11, 15, 21]
-    H --> I[เลือก K ที่ validation macro F1 สูงสุด]
-    I --> J[ประเมิน test และเทียบ majority baseline]
-    J --> K[บันทึกตารางและกราฟ]
-```
-
-ทดลองงานจำแนก 4 แบบ: 2 คลาสแบ่งที่มัธยฐาน, 3 คลาสตามควอนไทล์, 4 คลาสตามควอนไทล์ และ 3 คลาสตามเกณฑ์กำลังไฟฟ้าคงที่ ประเมินด้วย accuracy, precision/recall/F1 แบบ macro, weighted F1 และ confusion matrix เลือก K ด้วย validation macro F1 และเทียบกับ DummyClassifier ที่ทายคลาสส่วนใหญ่
-
-## ผลการทดลอง
-
-ผลด้านล่างคำนวณจากชุดทดสอบตามลำดับเวลาเดียวกัน โมเดลทุกแบบมีคะแนนดีกว่า baseline ของงานจำแนกแบบเดียวกัน
-
-| งานจำแนก | K ที่เลือก | Accuracy | Macro F1 | Baseline accuracy | Baseline macro F1 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 2 คลาส: มัธยฐาน | 21 | 0.9088 | 0.9083 | 0.4843 | 0.3263 |
-| 3 คลาส: ควอนไทล์ | 11 | 0.7154 | 0.7210 | 0.3022 | 0.1547 |
-| 4 คลาส: ควอนไทล์ | 21 | 0.6403 | 0.6370 | 0.1900 | 0.0798 |
-| 3 คลาส: เกณฑ์คงที่ | 21 | 0.8517 | 0.7927 | 0.5785 | 0.2443 |
-
-สำหรับงาน 3 คลาสตามควอนไทล์ คลาส High จำแนกได้ดีที่สุด (F1 0.8511) ขณะที่ Medium ยากที่สุด (F1 0.6061) คะแนนของแต่ละงานเปรียบเทียบกันตรง ๆ ไม่ได้ทั้งหมด เพราะนิยามและจำนวนคลาสต่างกัน ผลนี้สะท้อนบ้านหลังเดียวและช่วงเวลาทดสอบในอนาคตเมื่อเทียบกับชุดฝึก จึงยังสรุปแทนบ้านอื่นหรือพฤติกรรมของบุคคลไม่ได้
-
-### ภาพผลลัพธ์
-
-![เมทริกซ์ความสับสนของชุดทดสอบ](_plot_result/confusion_matrices.png)
-
-![เปรียบเทียบคะแนน macro F1 ของ KNN กับ baseline](_plot_result/experiment_comparison.png)
-
-ไฟล์ CSV คะแนนและผลรายคลาสอยู่ใน `_evaluation/` และกราฟอื่นอยู่ใน `_plot_result/` ผลรายชั่วโมงและคำทำนายอยู่ใน `_result/`
-
-## ติดตั้งและใช้งาน (Windows PowerShell)
-
-```powershell
-cd C:\Users\443591\Downloads\ML-04-KNN
-py -3.10 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-หลังดาวน์โหลดข้อมูลและวางไฟล์ใน `_data/` แล้วรัน:
-
-```powershell
-.\.venv\Scripts\python.exe KNN_main.py
-```
-
-โปรแกรมเตรียมข้อมูล ฝึกและประเมินทั้ง 4 งาน บันทึก CSV และสร้างกราฟในโฟลเดอร์ผลลัพธ์ให้อัตโนมัติ การรันใหม่เขียนทับผลที่สร้างไว้ โฟลเดอร์ข้อมูลดิบและ environment ในเครื่องถูกละเว้นโดย `.gitignore`
-
-## โครงสร้างไฟล์
+## โครงสร้าง
 
 ```text
 ML-04-KNN/
-├── KNN_main.py                 จุดเริ่มรันโครงงาน
-├── _code/                      เตรียมข้อมูล ฝึก KNN และสร้างกราฟ
-├── _data/                      คำแนะนำและข้อมูลดิบที่ผู้ใช้ดาวน์โหลด
-├── _evaluation/                ตารางคะแนน รายงาน และ confusion matrix
-├── _plot_result/               กราฟและผังงาน
-├── _result/                    ข้อมูลรายชั่วโมงและผลทำนาย
-├── requirements.txt            ไลบรารี Python ที่ต้องใช้
-└── README.md                   คู่มือและสรุปผล
+├── KNN_main.py                 # จุดเริ่มรัน
+├── run_windows.bat             # ติดตั้ง dependencies และรันบน Windows
+├── requirements.txt
+├── README.md
+├── .gitignore
+├── _code/
+│   ├── main.py                 # ประสานขั้นตอน
+│   ├── prepare_data.py         # ทำความสะอาด รวมรายชั่วโมงและสร้าง lag features
+│   ├── train_knn.py            # สร้างคลาส ปรับพารามิเตอร์และประเมิน
+│   └── plot_results.py         # สร้างกราฟและผังงาน
+├── _data/                      # ข้อมูลดิบและคำแนะนำการดาวน์โหลด
+├── _evaluation/                # ตารางคะแนนและรายละเอียดการประเมิน
+├── _plot_result/               # กราฟและผังงาน
+└── _result/                    # ข้อมูลรายชั่วโมงและผลทำนาย
 ```
 
-## ข้อจำกัดและแหล่งอ้างอิง
+## ข้อมูลและการเตรียม
 
-ป้ายกำกับสร้างจากค่ากำลังไฟฟ้าที่วัดได้ จึงเป็นระดับการใช้ไฟฟ้าตามเกณฑ์ ไม่ใช่ป้ายพฤติกรรมที่ผู้เชี่ยวชาญระบุ การแบ่งตามเวลาช่วยทดสอบกับช่วงหลัง แต่ข้อมูลชั่วโมงใกล้กันยังอาจสัมพันธ์กัน และการทดลองนี้ไม่มีบ้านอื่นสำหรับตรวจสอบการนำไปใช้ทั่วไป
+ชุดข้อมูล [Household Electric Power Consumption](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set) มีข้อมูลบ้านหนึ่งหลังในฝรั่งเศส วัดทุกนาทีตั้งแต่ ธ.ค. 2006 ถึง พ.ย. 2010 อ่านรายละเอียดที่ [`_data/README.md`](_data/README.md)
 
-1. [Kaggle: Household Electric Power Consumption](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set)
-2. [UCI Machine Learning Repository: Individual Household Electric Power Consumption](https://doi.org/10.24432/C58K54) (CC BY 4.0)
-3. ผลตัวเลขในตารางอ้างอิงจากไฟล์ CSV ภายใน `_evaluation/` ที่มากับชุดงานนี้
+โปรแกรมอ่านไฟล์ `;`-separated, แปลง `?` เป็น missing, ทำความสะอาดวันเวลาและรายการซ้ำ แล้วหาค่าเฉลี่ยรายชั่วโมง เก็บชั่วโมงที่มีข้อมูล Global_active_power อย่างน้อย 45 นาที จากนั้นสร้างอินพุตสำหรับชั่วโมง t จากข้อมูลก่อนหน้า ได้แก่ กำลังไฟฟ้าจริงชั่วโมงก่อนหน้า ค่าเฉลี่ยกำลังไฟฟ้า 3 ชั่วโมงก่อนหน้า ค่าชั่วโมงก่อนหน้าในวันเดียวกันของสัปดาห์ กำลังไฟฟ้ารีแอกทีฟ มิเตอร์ย่อยรวม และแรงดันของชั่วโมงก่อนหน้า พร้อมเวลาแบบ sine/cosine
+
+ไม่มีการใช้ Global_active_power ของชั่วโมงเป้าหมายเป็นอินพุต ป้ายกำกับ Low/Medium/High สร้างจาก quantile 1/3 และ 2/3 ของช่วง train เท่านั้น ค่า missing ที่เหลือเติมด้วยมัธยฐานจาก train และปรับสเกลด้วย StandardScaler ภายใน pipeline
+
+## วิธีเรียนรู้และประเมิน
+
+แบ่งข้อมูลตามลำดับเวลาเป็น 60% train, 20% validation และ 20% test โมเดล KNN ฝึกจาก train และเลือกพารามิเตอร์จาก validation ด้วย macro F1 โดยค้นหา K = 3, 5, 7, 11, 15, 21, วิธีโหวต `uniform`/`distance` และระยะทาง `euclidean`/`manhattan` จากนั้นทดสอบชุด test เพียงครั้งเดียว เทียบกับ baseline ที่ทายคลาส train ซึ่งพบบ่อยที่สุด
+
+รายงาน accuracy, macro/weighted F1, precision/recall รายคลาส และ confusion matrix ชุดข้อมูลมีความต่อเนื่องตามเวลาและมาจากบ้านหลังเดียว ผลนี้จึงไม่รับรองการใช้กับบ้านอื่น
+
+## ผังงาน
+
+```mermaid
+flowchart TD
+    A[อ่านข้อมูลรายนาที] --> B[ทำความสะอาด missing และเวลา]
+    B --> C[รวมเป็นรายชั่วโมงและกรองชั่วโมงข้อมูลไม่พอ]
+    C --> D[สร้างคุณลักษณะจากชั่วโมงก่อนหน้า]
+    D --> E[แบ่งตามเวลา 60 / 20 / 20]
+    E --> F[สร้างคลาสจาก quantile ของ train]
+    F --> G[เติม missing และปรับสเกล]
+    G --> H[ค้นหา K วิธีโหวตและระยะทาง]
+    H --> I[เลือกด้วย validation macro F1]
+    I --> J[ประเมิน test เทียบ baseline]
+    J --> L[บันทึกตาราง ผลทำนาย และกราฟ]
+```
+
+ภาพผังงาน: [`_plot_result/workflow.png`](_plot_result/workflow.png)
+
+## ติดตั้งและรันบน Windows
+
+ดาวน์โหลดข้อมูลจาก Kaggle แล้ววาง `household_power_consumption.txt` ที่ `_data/household_power_consumption.txt` จากนั้นเปิด `run_windows.bat` หรือใช้ PowerShell:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe KNN_main.py
+```
+
+การรันเขียนผลใหม่ใน `_evaluation`, `_result` และ `_plot_result`
+
+## ผลการทดลอง
+
+| โมเดล | K | น้ำหนักโหวต | ระยะทาง | Accuracy test | Macro F1 test | Baseline macro F1 |
+|---|---:|---|---|---:|---:|---:|
+| 3 ระดับการใช้ไฟชั่วโมงถัดไป | 21 | distance | manhattan | 0.6147 | 0.6218 | 0.1555 |
+
+มีชั่วโมงข้อมูลหลังเตรียม 33,969 ชั่วโมง แบ่ง train 20,381, validation 6,794 และ test 6,794 ผลลัพธ์อยู่ใน [`_evaluation/experiment_summary.csv`](_evaluation/experiment_summary.csv) และพารามิเตอร์ที่ลองทั้งหมดอยู่ใน [`_evaluation/k_comparison.csv`](_evaluation/k_comparison.csv) ผลจากโจทย์ชั่วโมงถัดไปจึงไม่ใช่ผลเดิมจากการจำแนกชั่วโมงเดียวกันในตัวอย่าง
+
+ไฟล์ผลสำคัญ: [`_result/test_predictions.csv`](_result/test_predictions.csv), [`_evaluation/three_quantiles_report.csv`](_evaluation/three_quantiles_report.csv), [`_plot_result/confusion_matrices.png`](_plot_result/confusion_matrices.png), [`_plot_result/k_comparison.png`](_plot_result/k_comparison.png)
+
+## สรุปและข้อจำกัด
+
+การทดลองนี้ศึกษาว่าแนวโน้มการใช้ไฟในชั่วโมงก่อนหน้าและเวลาในวันช่วยจำแนกระดับการใช้ไฟชั่วโมงถัดไปอย่างไร ตัวเลขเป็นผลของบ้านเดียวที่แบ่งตามเวลา ป้ายกำกับเป็นระดับกำลังไฟที่คำนวณขึ้น ไม่ได้บอกว่าใครอยู่บ้านหรือกำลังใช้เครื่องใช้ไฟฟ้าชนิดใด
+
+## แหล่งข้อมูล
+
+- [Kaggle: Household Electric Power Consumption](https://www.kaggle.com/datasets/uciml/electric-power-consumption-data-set)
+- Hebrail, G. and Berard, A. (2006), [UCI Individual Household Electric Power Consumption](https://doi.org/10.24432/C58K54), CC BY 4.0

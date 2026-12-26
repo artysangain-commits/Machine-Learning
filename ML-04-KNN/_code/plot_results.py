@@ -26,13 +26,15 @@ def plot_results(hourly, results, tuning, distributions, matrices):
     save_plot("power_timeline.png")
 
     plt.figure(figsize=(9, 5))
-    for name, group in tuning.groupby("experiment", sort=False):
-        plt.plot(group["k"], group["validation_macro_f1"] * 100, marker="o", label=name)
+    for (metric, weights), group in tuning.groupby(["metric", "weights"], sort=False):
+        group = group.sort_values("k")
+        plt.plot(group["k"], group["validation_macro_f1"] * 100,
+                 marker="o", label=f"{metric}, {weights}")
     plt.xlabel("Number of neighbors (K)")
     plt.ylabel("Validation macro F1 (%)")
     plt.ylim(0, 100)
     plt.gca().yaxis.set_major_formatter(PercentFormatter(xmax=100))
-    plt.title("K selection within each labeling experiment")
+    plt.title("Next-hour classifier tuning on validation data")
     plt.xticks(tuning["k"].unique())
     plt.legend()
     save_plot("k_comparison.png")
@@ -48,12 +50,12 @@ def plot_results(hourly, results, tuning, distributions, matrices):
     plt.ylim(0, 100)
     plt.ylabel("Test macro F1 (%)")
     plt.gca().yaxis.set_major_formatter(PercentFormatter(xmax=100))
-    plt.title("Different label tasks: scores are descriptive, not a task ranking")
+    plt.title("Next-hour KNN compared with the majority-class baseline")
     plt.legend()
     save_plot("experiment_comparison.png")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11, 9))
-    for ax, (name, (classes, matrix)) in zip(axes.flat, matrices.items()):
+    fig, ax = plt.subplots(figsize=(7, 6))
+    for name, (classes, matrix) in matrices.items():
         ## Normalize by actual class: each non-empty row totals 100 percent.
         totals = matrix.sum(axis=1, keepdims=True)
         percentages = np.divide(matrix * 100.0, totals,
@@ -72,26 +74,25 @@ def plot_results(hourly, results, tuning, distributions, matrices):
         ax.set(xlabel="Predicted", ylabel="Actual", title=f"{name}\nRow-normalized (%)")
     save_plot("confusion_matrices.png")
 
-    fig, axes = plt.subplots(2, 2, figsize=(11, 8))
-    for ax, name in zip(axes.flat, results["experiment"]):
-        counts = distributions.loc[distributions["experiment"] == name]
-        table = counts.pivot(index="split", columns="class", values="count")
-        table = table.reindex(index=["train", "validation", "test"], columns=matrices[name][0])
-        (table.div(table.sum(axis=1), axis=0) * 100).plot.bar(stacked=True, ax=ax, rot=0)
-        ax.set(title=name, ylabel="Class distribution (%)", xlabel="", ylim=(0, 100))
-        ax.yaxis.set_major_formatter(PercentFormatter(xmax=100))
-        ax.legend(fontsize=7)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    table = distributions.pivot(index="split", columns="class", values="count")
+    table = table.reindex(index=["train", "validation", "test"], columns=matrices["next_hour_three_quantiles"][0])
+    (table.div(table.sum(axis=1), axis=0) * 100).plot.bar(stacked=True, ax=ax, rot=0)
+    ax.set(title="Usage-level distribution by chronological split", ylabel="Class distribution (%)", xlabel="", ylim=(0, 100))
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=100))
+    ax.legend(fontsize=8)
     save_plot("class_distribution.png")
 
 
 def plot_flowchart():
-    steps = ["Read semicolon-separated minute data", "Parse dates, missing values and duplicates",
-             "Hourly means: keep at least 45 valid power minutes", "Chronological split: 60% train / 20% validation / 20% test",
-             "Create 4 label schemes using training thresholds or fixed cuts",
-             "For each K: train median imputer + scaler + KNN",
-             "Choose K with highest validation macro F1",
-             "Evaluate selected KNN and baseline on test data",
-             "Export CSV tables, predictions and plots"]
+    steps = ["Read minute-level electricity data", "Clean timestamps and missing values",
+             "Aggregate to hours; keep hours with at least 45 valid minutes",
+             "Build lagged features from earlier hours only",
+             "Split chronologically: 60% train / 20% validation / 20% test",
+             "Create Low / Medium / High labels from train-period power quantiles",
+             "Tune K, voting weights and distance metric on validation macro F1",
+             "Evaluate the selected model and majority baseline on test data",
+             "Save metrics, predictions and charts"]
     fig, ax = plt.subplots(figsize=(10, 12))
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
